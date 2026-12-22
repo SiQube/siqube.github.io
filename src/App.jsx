@@ -1,68 +1,114 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Cursor from "./components/Cursor";
-import Disclaimer from "./components/Disclaimer";
 import Hero from "./components/Hero";
+import Marquee from "./components/Marquee";
 import Nav from "./components/Nav";
+import Preloader from "./components/Preloader";
+import SupervisionPill from "./components/SupervisionPill";
+import MovingWindow from "./components/eggs/MovingWindow";
+import Toaster from "./components/eggs/Toast";
 import About from "./components/Sections/About";
-import Contact from "./components/Sections/Contact";
 import Footer from "./components/Sections/Footer";
 import MediaGallery from "./components/Sections/MediaGallery";
+import PaperMap from "./components/Sections/PaperMap";
 import Publications from "./components/Sections/Publications";
+import Research from "./components/Sections/Research";
 import Teaching from "./components/Sections/Teaching";
-
+import WorkWithMe from "./components/Sections/WorkWithMe";
+import { scrollToId, useLenis } from "./hooks/useLenis";
+import { prefersReducedMotion, useFinePointer, useReducedMotion } from "./hooks/useReducedMotion";
 
 const sections = [
 	{ id: "home", label: "Home" },
 	{ id: "about", label: "About" },
+	{ id: "thesis", label: "Supervision" },
 	{ id: "teaching", label: "Teaching" },
+	{ id: "research", label: "Research" },
 	{ id: "publications", label: "Publications" },
+	{ id: "paper-map", label: "Paper map" },
 	{ id: "media", label: "Media" },
-	{ id: "contact", label: "Contact" },
 ];
+
+// Short deep links, e.g. david.reich.ai/#supervision. Plain section ids work too.
+const HASH_ALIASES = { supervision: "thesis", theses: "thesis", students: "thesis", projects: "thesis", papers: "publications", map: "paper-map" };
+
+// Once per device: returning visitors skip the calibration (typing "calibrate" runs it again).
+const PRELOADER_KEY = "drr-calibrated";
+
+function shouldShowPreloader() {
+	try {
+		return !prefersReducedMotion() && !localStorage.getItem(PRELOADER_KEY);
+	} catch {
+		return false;
+	}
+}
 
 export default function App() {
 	const [active, setActive] = useState("home");
-	const heroRef = useRef(null);
-	const cursorRef = useRef(null);
-	const galleryRef = useRef(null);
+	const [loading, setLoading] = useState(shouldShowPreloader);
+	const [selectedCategories, setSelectedCategories] = useState([]);
+	const [calibration, setCalibration] = useState({ run: 0, error: 0.31 });
+	const [movingWindow, setMovingWindow] = useState(false);
+	const reduced = useReducedMotion();
+	const fine = useFinePointer();
 
-	// Parallax for hero - Removed as it is now handled internally in Hero.jsx
-	// to prevent layout issues with overlapping sections.
+	useLenis(!reduced);
+
+	const finishLoading = useCallback(() => {
+		try {
+			localStorage.setItem(PRELOADER_KEY, "1");
+		} catch {
+			/* storage unavailable: show the preloader again next time */
+		}
+		setLoading(false);
+	}, []);
+
+	// Easter egg: typing "calibrate" anywhere (outside form fields) runs the calibration again.
+	useEffect(() => {
+		const WORD = "calibrate";
+		let typed = "";
+		const onKey = (e) => {
+			const t = e.target;
+			if (e.metaKey || e.ctrlKey || e.altKey || t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+			if (e.key.length !== 1) return;
+			typed = (typed + e.key.toLowerCase()).slice(-WORD.length);
+			if (typed === WORD) {
+				typed = "";
+				setCalibration((c) => ({ run: c.run + 1, error: 0.2 + Math.random() * 0.4 }));
+				setLoading(true);
+			}
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, []);
+
+	const exitMovingWindow = useCallback(() => setMovingWindow(false), []);
 
 	// Reveal on scroll
 	useEffect(() => {
-		const reveals = document.querySelectorAll(".reveal-on-scroll");
 		const io = new IntersectionObserver(
 			(entries) => {
 				for (const e of entries) {
-					if (e.isIntersecting) e.target.classList.add("revealed");
+					if (e.isIntersecting) {
+						e.target.classList.add("revealed");
+						io.unobserve(e.target);
+					}
 				}
 			},
-			{ threshold: 0.12 },
+			{ threshold: 0.1 },
 		);
-		for (const r of reveals) io.observe(r);
+		for (const r of document.querySelectorAll(".reveal-on-scroll")) io.observe(r);
 		return () => io.disconnect();
 	}, []);
 
-	// Custom cursor movement
+	// Active section
 	useEffect(() => {
-		const cursor = cursorRef.current;
-		if (!cursor) return;
-		const move = (e) => {
-			cursor.style.transform = `translate3d(${e.clientX - 10}px, ${e.clientY - 10}px, 0)`;
-		};
-		window.addEventListener("mousemove", move);
-		return () => window.removeEventListener("mousemove", move);
-	}, []);
-
-	// Active section observer
-	useEffect(() => {
-		const opts = { root: null, rootMargin: "-50% 0px -50% 0px", threshold: 0 };
-		const obs = new IntersectionObserver((entries) => {
-			for (const ent of entries) {
-				if (ent.isIntersecting) setActive(ent.target.id);
-			}
-		}, opts);
+		const obs = new IntersectionObserver(
+			(entries) => {
+				for (const ent of entries) if (ent.isIntersecting) setActive(ent.target.id);
+			},
+			{ rootMargin: "-50% 0px -50% 0px", threshold: 0 },
+		);
 		for (const s of sections) {
 			const el = document.getElementById(s.id);
 			if (el) obs.observe(el);
@@ -70,116 +116,104 @@ export default function App() {
 		return () => obs.disconnect();
 	}, []);
 
-	// Gallery interactions (wheel->horizontal, drag)
+	// Deep links: #supervision (or any alias above), a section id, or #pub-<paper id> to open one paper.
 	useEffect(() => {
-		const el = galleryRef.current;
-		if (!el) return;
-
-		let isDown = false;
-		let startX;
-		let scrollLeft;
-
-		const onMouseDown = (e) => {
-			isDown = true;
-			el.classList.add("dragging");
-			startX = e.pageX - el.offsetLeft;
-			scrollLeft = el.scrollLeft;
-		};
-		const onMouseUp = () => {
-			isDown = false;
-			el.classList.remove("dragging");
-		};
-		const onMouseMove = (e) => {
-			if (!isDown) return;
-			e.preventDefault();
-			const x = e.pageX - el.offsetLeft;
-			const walk = (x - startX) * 1.2;
-			el.scrollLeft = scrollLeft - walk;
-		};
-		const onWheel = (e) => {
-			if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-				el.scrollLeft += e.deltaY;
-				e.preventDefault();
+		if (loading) return undefined;
+		const go = () => {
+			const hash = decodeURIComponent(window.location.hash.slice(1)).toLowerCase();
+			if (!hash) return;
+			if (hash.startsWith("pub-")) {
+				window.dispatchEvent(new CustomEvent("drr-open-paper", { detail: hash.slice(4) }));
+				return;
 			}
+			const id = HASH_ALIASES[hash] ?? hash;
+			if (document.getElementById(id)) scrollToId(id);
 		};
-
-		el.addEventListener("mousedown", onMouseDown);
-		window.addEventListener("mouseup", onMouseUp);
-		el.addEventListener("mousemove", onMouseMove);
-		el.addEventListener("wheel", onWheel, { passive: false });
-
+		// Let the layout settle first: sections can still change height just after load (the research rail sizes
+		// itself after mounting), which would leave a smooth scroll short of a section further down.
+		let t = 0;
+		if (window.location.hash) {
+			const start = performance.now();
+			let height = -1;
+			let quietSince = start;
+			const whenSettled = () => {
+				const now = performance.now();
+				const h = document.documentElement.scrollHeight;
+				if (h !== height) {
+					height = h;
+					quietSince = now;
+				}
+				if (now - quietSince >= 250 || now - start >= 2500) go();
+				else t = setTimeout(whenSettled, 50);
+			};
+			t = setTimeout(whenSettled, 150);
+		}
+		window.addEventListener("hashchange", go);
 		return () => {
-			el.removeEventListener("mousedown", onMouseDown);
-			window.removeEventListener("mouseup", onMouseUp);
-			el.removeEventListener("mousemove", onMouseMove);
-			el.removeEventListener("wheel", onWheel);
+			clearTimeout(t);
+			window.removeEventListener("hashchange", go);
 		};
+	}, [loading]);
+
+	const navigate = useCallback((id) => scrollToId(id), []);
+
+	const selectCategory = useCallback((id) => {
+		setSelectedCategories(id ? [id] : []);
+		scrollToId("publications");
 	}, []);
 
-	const scrollToSection = (id) => {
-		const el = document.getElementById(id);
-		if (!el) return;
-		el.scrollIntoView({ behavior: "smooth", block: "start" });
-	};
-
 	return (
-		<div className="font-sans text-gray-900 antialiased">
-			<Disclaimer />
-			<Cursor ref={cursorRef} />
-			<Nav sections={sections} active={active} onNavigate={scrollToSection} />
+		<div className="font-serif text-ink antialiased">
+			{loading && <Preloader key={calibration.run} error={calibration.error} onDone={finishLoading} />}
+			{movingWindow && <MovingWindow onExit={exitMovingWindow} />}
+			<Toaster />
+			{fine && <Cursor />}
+			<div className="grain" aria-hidden="true" />
+			<Nav sections={sections} active={active} onNavigate={navigate} />
+			<SupervisionPill visible={!loading && !movingWindow && active !== "home" && active !== "thesis"} onClick={() => navigate("thesis")} />
 
-			<Hero ref={heroRef} onExplore={() => scrollToSection("about")} />
+			<main>
+				<Hero onNavigate={navigate} ready={!loading} />
 
-			<main className="space-y-0">
-				<section
-					id="about"
-					className="min-h-screen snap-start flex items-center reveal-on-scroll opacity-0 transform translate-y-6 transition-all duration-700"
-				>
+				<Marquee
+					items={["Eye tracking", "Reading", "Scanpaths", "Language models", "Fairness", "Corpora", "Machine learning"]}
+					className="border-y border-ink bg-ink py-4 font-display text-4xl font-extrabold uppercase text-cosmic-latte-100 md:text-6xl"
+				/>
+
+				<section id="about" className="reveal-on-scroll">
 					<About />
 				</section>
 
-				<section
-					id="teaching"
-					className="min-h-screen snap-start flex items-center reveal-on-scroll opacity-0 transform translate-y-6 transition-all duration-700"
-				>
+				<section id="thesis" className="border-t border-ink/15">
+					<WorkWithMe />
+				</section>
+
+				<section id="teaching" className="border-t border-ink/15">
 					<Teaching />
 				</section>
 
-				<section
-					id="publications"
-					className="min-h-screen snap-start flex items-center reveal-on-scroll opacity-0 transform translate-y-6 transition-all duration-700"
-				>
-					<Publications />
+				<section id="research" className="border-t border-ink/15">
+					<Research onSelectCategory={selectCategory} />
 				</section>
 
-				<section
-					id="media"
-					className="min-h-screen snap-start flex items-center reveal-on-scroll opacity-0 transform translate-y-6 transition-all duration-700"
-				>
-					<MediaGallery galleryRef={galleryRef} />
+				<section id="publications">
+					<Publications selected={selectedCategories} setSelected={setSelectedCategories} />
 				</section>
 
-				<section
-					id="contact"
-					className="min-h-screen snap-start flex items-center reveal-on-scroll opacity-0 transform translate-y-6 transition-all duration-700"
-				>
-					<Contact />
+				<section id="paper-map" className="border-t border-ink/15">
+					<PaperMap />
+				</section>
+
+				<section id="media" className="reveal-on-scroll border-t border-ink/15">
+					<MediaGallery />
 				</section>
 			</main>
 
-			<Footer />
-
-			{/* small inline helpers */}
-			<style>
-				{`
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-        .reveal-on-scroll.revealed { opacity: 1 !important; transform: none !important; }
-        .dragging { cursor: grabbing !important; }
-        @keyframes float { 0%{ transform: translateY(0)} 50%{ transform: translateY(-8px)} 100%{ transform: translateY(0)} }
-        .animate-float { animation: float 6s ease-in-out infinite; }
-      `}
-			</style>
+			<Footer
+				onNavigate={navigate}
+				movingWindow={movingWindow}
+				onToggleMovingWindow={fine ? () => setMovingWindow((v) => !v) : undefined}
+			/>
 		</div>
 	);
 }

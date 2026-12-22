@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Single-page site. No <lastmod>: a hand-kept date goes stale, and search engines ignore dates they cannot trust. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://david.reich.ai/</loc>
+    <image:image>
+      <image:loc>https://david.reich.ai/david.jpg</image:loc>
+    </image:image>
+  </url>
+</urlset>

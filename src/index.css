@@ -5,25 +5,139 @@
 html,
 body,
 #root {
-	height: 100%;
+	min-height: 100%;
 }
+
 body {
-	@apply bg-white text-gray-900;
+	@apply bg-cosmic-latte-100 text-ink;
+	overflow-x: hidden;
 }
 
-/* enable full-page scroll snapping so each section occupies one screen */
-html,
-body {
-	scroll-snap-type: y mandatory;
-	scroll-behavior: smooth;
+::selection {
+	background: #002fa7;
+	color: #fff8e7;
 }
 
-section {
-	scroll-snap-align: start;
+@layer base {
+	/* Keyboard focus. The gap keeps the ring visible around dark and blue controls too. In the base
+	   layer, and :where() adds no specificity, so utilities such as outline-none + focus:ring still win. */
+	:focus-visible {
+		outline: 2px solid #002fa7;
+		outline-offset: 3px;
+	}
+	/* Cream ring on blue or ink surfaces; the class "on-dark" marks any other container that sits on one.
+	   Attribute selectors, not .bg-ink etc.: Tailwind would copy a class rule into hover:bg-ink and the like. */
+	:where(footer, #site-menu, [class~="bg-ink"], [class~="bg-ikb-600"], [class~="on-dark"]) :focus-visible {
+		outline-color: #fff8e7;
+	}
+	/* A section focused from the menu, so that Tab continues there: no ring around the whole section. */
+	section[tabindex="-1"]:focus {
+		outline: none;
+	}
 }
 
-@media (max-width: 640px) {
-	header[id="home"] {
-		background-attachment: scroll !important;
+/* Lenis smooth scroll */
+html.lenis,
+html.lenis body {
+	height: auto;
+}
+.lenis.lenis-smooth {
+	scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+	overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+	overflow: hidden;
+}
+
+/* Paper-grain overlay */
+.grain {
+	pointer-events: none;
+	position: fixed;
+	inset: 0;
+	z-index: 60;
+	opacity: 0.07;
+	mix-blend-mode: multiply;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@layer components {
+	.display {
+		@apply font-display font-extrabold uppercase leading-[0.85] tracking-tight;
+	}
+	.eyebrow {
+		@apply font-display text-sm font-bold uppercase tracking-[0.25em] text-ikb-600;
+	}
+	.link-underline {
+		background-image: linear-gradient(currentColor, currentColor);
+		background-size: 0% 1px;
+		background-position: 0 100%;
+		background-repeat: no-repeat;
+		transition: background-size 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+	.link-underline:hover {
+		background-size: 100% 1px;
+	}
+	.pill {
+		@apply inline-flex items-center gap-1 rounded-full border border-ink/20 px-3 py-1 font-display text-xs font-bold uppercase tracking-widest transition-colors hover:border-ikb-600 hover:bg-ikb-600 hover:text-cosmic-latte-100;
+	}
+}
+
+.reveal-on-scroll {
+	opacity: 0;
+	transform: translateY(24px);
+	transition:
+		opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+		transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal-on-scroll.revealed {
+	opacity: 1;
+	transform: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+	display: none;
+}
+.no-scrollbar {
+	-ms-overflow-style: none;
+	scrollbar-width: none;
+}
+.dragging {
+	cursor: grabbing !important;
+	user-select: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	body.has-custom-cursor,
+	body.has-custom-cursor a,
+	body.has-custom-cursor button {
+		cursor: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.001ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.001ms !important;
+		scroll-behavior: auto !important;
+	}
+	.reveal-on-scroll {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+@keyframes toast-in {
+	from {
+		opacity: 0;
+		transform: translateY(16px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
 	}
 }

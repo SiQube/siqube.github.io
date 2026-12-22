@@ -1,0 +1,5 @@
+# https://david.reich.ai/ — everything may be crawled.
+User-agent: *
+Allow: /
+
+Sitemap: https://david.reich.ai/sitemap.xml

@@ -1,10 +1,65 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>David R. Reich</title>
-    <link rel="icon" type="image/png" href="/Gemini_favicon.png" />
+    <!-- The build puts a static copy of the content into #root for crawlers without JavaScript (see vite.config.js).
+         Browsers that will run the app hide it from the first paint; React replaces it on mount. -->
+    <script>
+      if ("noModule" in HTMLScriptElement.prototype) document.documentElement.classList.add("js");
+    </script>
+    <style>
+      .js #static-site { display: none; }
+    </style>
+
+    <title>David R. Reich · Machine learning for eye movements in reading</title>
+    <meta
+      name="description"
+      content="David R. Reich (University of Zurich, University of Potsdam): machine learning for eye movements in reading — scanpath models, eye-tracking corpora, gaze and LLMs."
+    />
+    <meta name="author" content="David R. Reich" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://david.reich.ai/" />
+    <meta name="theme-color" content="#FFF8E7" />
+
+    <!-- Link previews: Open Graph (LinkedIn, Slack, Facebook, messengers) and X/Twitter cards -->
+    <meta property="og:type" content="profile" />
+    <meta property="og:site_name" content="David R. Reich" />
+    <meta property="og:url" content="https://david.reich.ai/" />
+    <meta property="og:title" content="David R. Reich — Eye movements × Machine learning" />
+    <meta
+      property="og:description"
+      content="Machine learning on behavioral signals of reading, with a focus on eye tracking. University of Zurich and University of Potsdam. Publications, code, and thesis projects."
+    />
+    <meta property="og:image" content="https://david.reich.ai/og-card.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="David R. Reich: machine learning, eye tracking, reading. Portrait and a scanpath over the line “I teach machines to read how people read.”"
+    />
+    <meta property="profile:first_name" content="David" />
+    <meta property="profile:last_name" content="Reich" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="David R. Reich — Eye movements × Machine learning" />
+    <meta
+      name="twitter:description"
+      content="Machine learning on behavioral signals of reading, with a focus on eye tracking. University of Zurich and University of Potsdam. Publications, code, and thesis projects."
+    />
+    <meta name="twitter:image" content="https://david.reich.ai/og-card.png" />
+    <meta
+      name="twitter:image:alt"
+      content="David R. Reich: machine learning, eye tracking, reading. Portrait and a scanpath over the line “I teach machines to read how people read.”"
+    />
+
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Fonts are self-hosted (public/fonts, src/fonts.css): no request to Google. -->
+    <link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
     <div id="root"></div>
